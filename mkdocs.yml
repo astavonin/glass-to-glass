@@ -49,6 +49,8 @@ extra:
       link: https://gtog.dev/feed_rss_created.xml
     - icon: fontawesome/brands/github
       link: https://github.com/astavonin/glass-to-glass
+    - icon: fontawesome/brands/linkedin
+      link: https://www.linkedin.com/in/astavonin/
   analytics:
     provider: google
     property: G-8XBZY8WGLD
@@ -67,6 +69,7 @@ nav:
   - Accelerators:
     - npu-gpu/index.md
     - Two ISP Architectures - Pi 5 and Orange Pi 6 Plus: npu-gpu/isp-architectures.md
+  - About: about.md
 
 markdown_extensions:
   - toc:
