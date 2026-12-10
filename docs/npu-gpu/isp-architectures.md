@@ -266,7 +266,7 @@ Nothing here says the CIX ISP silicon is bad. It says the software contract arou
 
 - [The Linux Camera Stack](../video/linux-camera-stack.md) — the V4L2 and Media Controller interfaces this article measures two stacks against, in detail: node kinds, capability bits, pad writes and where `STREAMON` refuses.
 - [Camera Sensor Fundamentals](../video/camera-sensor-fundamentals.md) — the sensor side: Bayer colour filter arrays, bit depth and why raw frames need an ISP at all.
-- [Accelerators](index.md) — the other three pieces of vendor silicon on the same board, including the encoder that scales to eighteen 1080p streams while its decoder manages one.
+- [Accelerators](index.md) — the other pieces of vendor silicon on the same board, and what each has already contradicted about its own documentation.
 
 [^cix-specs]: [Orange Pi 6 Plus: CIX P1 SBC offers up to 64GB LPDDR5 memory, 45 TOPS of AI performance. CNX Software, October 15, 2025.](https://www.cnx-software.com/2025/10/15/orange-pi-6-plus-cix-p1-sbc-64gb-lpddr5-45-tops-ai-performance/)
 

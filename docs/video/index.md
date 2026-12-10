@@ -2,7 +2,7 @@
 
 Sensor to display, on two boards that disagree about how to do it.
 
-The Raspberry Pi 5 has a clean upstream kernel stack, a walkable media graph, a hardware ISP reachable through libcamera — and **no video encoder at all**. The Orange Pi 6 Plus has a Linlon V8 that sustains eighteen 1080p30 encode sessions, and a closed vendor daemon that resets the board on four of ten MIPI capture runs. Each board does something the other cannot, and that asymmetry decides how the code gets written.
+The Raspberry Pi 5 has a clean upstream kernel stack, a walkable media graph, a hardware ISP reachable through libcamera — and **no video encoder at all**. The Orange Pi 6 Plus has a Linlon v5276 that runs 24 concurrent 1080p encode sessions with byte-identical output, and a closed vendor daemon that reset the board on four of ten MIPI capture runs. Each board does something the other cannot, and that asymmetry decides how the code gets written.
 
 ## Pages
 

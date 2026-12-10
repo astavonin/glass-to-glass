@@ -18,7 +18,7 @@ The pipeline is the project. The other two exist because it needs them.
 |---|---|---|
 | SoC | BCM2712, Cortex-A76 | CIX P1 / CD8180 "Sky1" |
 | Camera | IMX477 and IMX708 over CSI-2 | 13 MP MIPI-CSI, plus USB |
-| Video encode | **none — there is no encoder on this board** | Linlon V8, 18 × 1080p30 sustained |
+| Video encode | **none — there is no encoder on this board** | Linlon v5276, 24 concurrent 1080p sessions byte-exact, ~525 fps aggregate |
 | Inference | — | Zhouyi V3 NPU, 30 TOPS |
 | Camera stack | upstream kernel drivers, walkable media graph | closed vendor daemon that panics the kernel |
 
