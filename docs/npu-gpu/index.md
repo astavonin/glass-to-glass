@@ -8,6 +8,8 @@ The pattern repeats: the documentation describes an interface, the driver implem
 
 **[Two ISP Architectures: Pi 5 and Orange Pi 6 Plus](isp-architectures.md)** — the same MIPI camera on two boards: ten captures out of ten on the Pi 5, six out of ten on the Orange Pi with every failure a board reset, and ten out of ten from a USB camera on that same board. The difference is not the silicon. It is that one kernel describes its hardware and the other hands you a private ioctl and a closed daemon that already owns the capture node.
 
+**[Video Encode and Decode on the Orange Pi 6 Plus](vpu-parallel-sessions.md)** — how many sessions the VPU runs, how much it encodes and decodes, and why a throughput curve that looked like concurrency scaling was the devfreq governor ramping the clock. It also retracts a month-old "decode serialises" note that was a GStreamer fault, not a hardware limit.
+
 ## The silicon
 
 Measured on an Orange Pi 6 Plus, CIX P1 / CD8180 "Sky1", vendor image on kernel `6.6.89-cix`.

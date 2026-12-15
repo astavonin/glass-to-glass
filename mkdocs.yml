@@ -69,6 +69,7 @@ nav:
   - Accelerators:
     - npu-gpu/index.md
     - Two ISP Architectures - Pi 5 and Orange Pi 6 Plus: npu-gpu/isp-architectures.md
+    - Video Encode and Decode on the Orange Pi 6 Plus: npu-gpu/vpu-parallel-sessions.md
   - About: about.md
 
 markdown_extensions:
