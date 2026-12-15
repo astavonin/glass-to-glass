@@ -1,0 +1,1337 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="What cheap ARM hardware actually does. Measured video capture, encode, vendor accelerators and hardware CI on a Raspberry Pi 5 and an Orange Pi 6 Plus, with the date, kernel and command behind every number.">
+      
+      
+      
+        <link rel="canonical" href="https://gtog.dev/npu-gpu/vpu-parallel-sessions/">
+      
+      
+        <link rel="prev" href="../isp-architectures/">
+      
+      
+        <link rel="next" href="../../about/">
+      
+      
+        
+      
+      
+        <link rel="alternate" type="application/rss+xml" title="RSS feed" href="../../feed_rss_created.xml">
+        <link rel="alternate" type="application/rss+xml" title="RSS feed of updated content" href="../../feed_rss_updated.xml">
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Video Encode and Decode on the Orange Pi 6 Plus - Glass-to-Glass Video Pipelines</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M17%2013h-4v4h-2v-4H7v-2h4V7h2v4h4m-5-9A10%2010%200%200%200%202%2012a10%2010%200%200%200%2010%2010%2010%2010%200%200%200%2010-10A10%2010%200%200%200%2012%202%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-8XBZY8WGLD"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-8XBZY8WGLD",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-8XBZY8WGLD",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#video-encode-and-decode-on-the-orange-pi-6-plus-capacity-sessions-and-the-clock-governor" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Glass-to-Glass Video Pipelines" class="md-header__button md-logo" aria-label="Glass-to-Glass Video Pipelines" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Glass-to-Glass Video Pipelines
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Video Encode and Decode on the Orange Pi 6 Plus
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to system preference" type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/astavonin/glass-to-glass" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../video/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Video Streaming
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../ci/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Accelerators
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../about/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  About
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Glass-to-Glass Video Pipelines" class="md-nav__button md-logo" aria-label="Glass-to-Glass Video Pipelines" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"></path></svg>
+
+    </a>
+    Glass-to-Glass Video Pipelines
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/astavonin/glass-to-glass" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../video/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Video Streaming
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Video Streaming
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../video/camera-sensor-fundamentals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera Sensor Fundamentals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../video/linux-camera-stack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Linux Camera Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../ci/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/integration-testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration Testing for Linux Video Pipelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accelerators
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Accelerators
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../isp-architectures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two ISP Architectures - Pi 5 and Orange Pi 6 Plus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Video Encode and Decode on the Orange Pi 6 Plus
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Video Encode and Decode on the Orange Pi 6 Plus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#four-slots-more-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Four slots, more sessions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-much-it-encodes-and-decodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How much it encodes and decodes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How much it encodes and decodes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-aggregate-means-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What "aggregate" means here
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#live-streams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live streams
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bitrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bitrate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-clock-governor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The clock governor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#encode-and-decode-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Encode and decode together
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-software-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which software path
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sizing-a-pipeline-on-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sizing a pipeline on it
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../about/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="video-encode-and-decode-on-the-orange-pi-6-plus-capacity-sessions-and-the-clock-governor">Video encode and decode on the Orange Pi 6 Plus: capacity, sessions and the clock governor<a class="headerlink" href="#video-encode-and-decode-on-the-orange-pi-6-plus-capacity-sessions-and-the-clock-governor" title="Permanent link">¶</a></h1>
+<p>A month ago I was sure this VPU could decode exactly one stream at a time, and I had a table to prove it. One GStreamer HEVC decode ran fine. Start two and one of them froze for good: no error, nothing in <code>dmesg</code>, and the driver's scheduler cheerfully listing the frozen session as healthy. Three decodes, two frozen. Put a decode next to a couple of encodes and the decode froze too. That looked like a hardware limit, so I wrote it down in my notes on this board as "decode serialises" and moved on to more interesting things.</p>
+<p>It wasn't a hardware limit. It was this:</p>
+<div class="highlight"><pre><span></span><code>gst-launch-1.0<span class="w"> </span>-q<span class="w"> </span>filesrc<span class="w"> </span><span class="nv">location</span><span class="o">=</span>/opt/video_h265.mp4<span class="w"> </span>!<span class="w"> </span>qtdemux<span class="w"> </span>!<span class="w"> </span>h265parse<span class="w"> </span>!<span class="w"> </span>v4l2h265dec<span class="w"> </span>!<span class="w"> </span>fakesink<span class="w"> </span><span class="nv">sync</span><span class="o">=</span><span class="nb">false</span>
+</code></pre></div>
+<p>When I finally ran it again, three times per session count instead of once, it stalled two times out of three with <em>one</em> session. Nothing concurrent about that. Two sessions produced the same "one passes, one stalls" I had blamed on concurrency, which is roughly what you get from tossing twice a coin that lands heads one time in four. Meanwhile the board's reference V4L2 client, <code>mvx_decoder</code>, ran one, two and three decodes side by side on the same board, minutes apart, and got every byte right every time. One draw per count was all it took to turn a flaky GStreamer element into a hardware spec.</p>
+<p>The same notes said encode scales to about 18 streams. That part survived, more or less, and this page is mostly about what the "more or less" hides: how many sessions the VPU on the CIX P1 runs, how much it encodes and decodes, and what moves those numbers when you plan a video pipeline around it. Unless I say otherwise, every figure below comes from the board's reference V4L2 clients driving V4L2 directly, with every output compared byte for byte against a single-session reference<sup id="fnref:method"><a class="footnote-ref" href="#fn:method">1</a></sup>. The camera side is a different story, which <a href="../isp-architectures/">the ISP article</a> covers, and capture runs out long before the encoder does.</p>
+<h2 id="four-slots-more-sessions">Four slots, more sessions<a class="headerlink" href="#four-slots-more-sessions" title="Permanent link">¶</a></h2>
+<p>A session here is one open encode or decode stream: one <code>open()</code> of <code>/dev/video0</code> or <code>/dev/video1</code> with its own state. The VPU holds a fixed number of sessions in hardware at a time, each in a slot the driver calls an LSID<sup id="fnref:lsid"><a class="footnote-ref" href="#fn:lsid">3</a></sup>, and it reads how many slots it has from a register called <code>NLSID</code> when the module loads (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_hwreg.c#L559"><code>mvx_hwreg.c:559</code></a>). On this board it's 4, and the driver says so at boot:</p>
+<div class="highlight"><pre><span></span><code>MVX dev: Linlon v5276 identified. cores=4, nlsid=4, id=0.
+</code></pre></div>
+<p>That number looks like a session limit. It isn't. When a session has work and all four slots are taken, the scheduler looks for a slot whose session no core is currently working on, saves that session's slot registers, hands the slot to the waiting session and restores the old one later (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_scheduler.c#L62-L86"><code>mvx_scheduler.c:62-86</code></a> picks the slot, <a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_lsid.c#L222-L227"><code>mvx_lsid.c:222-227</code></a> saves its registers and <a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_lsid.c#L150-L192"><code>mvx_lsid.c:150-192</code></a> writes them back). It's context switching in the driver, over four hardware contexts. The scheduler's debugfs file shows the state. At idle it looks like this:</p>
+<div class="highlight"><pre><span></span><code>$ sudo cat /sys/kernel/debug/amvx_dev0/sched
+Core LSID                     : 0000ffff
+Job queue                     : 0f0f0f0f
+
+scheduled:
+   LSID                       : 0
+   LSID                       : 1
+   LSID                       : 2
+   LSID                       : 3
+pending:
+</code></pre></div>
+<p>Start eight encodes and each <code>LSID</code> line gets one <code>Client session</code> under it, while the other four sessions sit under <code>pending:</code>. Nothing ties a waiting session to a particular slot: it takes whichever slot goes idle first, and the session it displaces gets back in the queue the next time it has work. I pushed it to 24 concurrent encodes and 16 concurrent decodes, across four runs and two reboots, and every output was byte-identical to its sequential reference.</p>
+<p>Two details of how a session gets there matter for sizing. Opening a node doesn't claim a slot: <code>open()</code> sets up the session and its default formats, but takes no LSID and joins no queue. That happens at <code>STREAMON</code>, which asks for the firmware for the session's codec (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/if/mvx_session.c#L4077-L4079"><code>mvx_session.c:4077-4079</code></a>); once it's loaded, the session registers with the scheduler (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/if/mvx_session.c#L3043"><code>mvx_session.c:3043</code></a>, registration at <a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/if/mvx_session.c#L3075"><code>mvx_session.c:3075</code></a>). And <code>/dev/video0</code> and <code>/dev/video1</code> are two faces of one device. One function registers both nodes on the same V4L2 device (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/if/v4l2/mvx_ext_v4l2.c#L174-L197"><code>mvx_ext_v4l2.c:174-197</code></a>), every session from either node registers through the same device context and its one scheduler (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_dev.c#L355-L380"><code>mvx_dev.c:355-380</code></a>), so every streaming session, decode or encode, waits in the same queue for the same four slots (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_scheduler.c#L623-L651"><code>mvx_scheduler.c:623-651</code></a>).</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../img/vpu-scheduler.svg" data-desc-position="bottom"><img alt="Decode and encode sessions from both video nodes enter one shared pending queue at STREAMON and take any free or idle slot of the four" src="../img/vpu-scheduler.svg"></a></p>
+<p>The <code>Core LSID</code> line in that file is the register behind the "is anyone working on this slot" check: one 4-bit field per core, holding the slot that core is busy with right now. It's tempting to read it as occupancy, and it isn't one. I've seen it read <code>00000000</code>, all four cores on slot 0, while four sessions held slots. Count the <code>Client session</code> lines under <code>scheduled:</code> instead.</p>
+<h2 id="how-much-it-encodes-and-decodes">How much it encodes and decodes<a class="headerlink" href="#how-much-it-encodes-and-decodes" title="Permanent link">¶</a></h2>
+<p>The two V4L2 nodes don't support the same codecs. Decode covers more of them than encode does:</p>
+<table>
+<thead>
+<tr>
+<th>Codec</th>
+<th>Decode (<code>/dev/video0</code>)</th>
+<th>Encode (<code>/dev/video1</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H.264, HEVC, VP8, VP9</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>JPEG, Motion-JPEG</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>AV1</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>MPEG-2, MPEG-4 Part 2, H.263</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>The batch throughput numbers below are 1080p, H.264 for encode and HEVC for decode, on one 300-frame clip. The live test uses a synthetic source instead, and I'll say so where a figure comes from somewhere else.</p>
+<h3 id="what-aggregate-means-here">What "aggregate" means here<a class="headerlink" href="#what-aggregate-means-here" title="Permanent link">¶</a></h3>
+<p>The capacity test starts N encode sessions at once and lets each one push its 300 frames through the VPU as fast as it will take them. Nothing paces the input. Aggregate fps is every frame from every session, divided by the time until the last session finishes. Each session is its own process, so that time also includes starting it, opening the device and tearing down, a cost a real pipeline pays once. I didn't measure that cost for encode. Decode's is 60 to 90 ms per process, which would be a couple of percent of a run of several seconds, as from six sessions up, and a large share of a single session's 0.6 s; I'll come back to it. That's the only honest number this setup produces, because all N sessions share the same four slots and the speed of any one of them says little.</p>
+<p>From six sessions upward the aggregate sits at about 525 fps and stops moving. Divide by 30 and you get roughly 17.5, which is where I'd be tempted to write "17 streams". But look at what that means per session at 24: 525 fps shared 24 ways is about 22 fps each. All 24 sessions completed, byte-exact, at an average that couldn't have kept 30 fps. So 17.5 is the engine's total capacity expressed in 1080p30 units, a frame-rate equivalent, and it says nothing yet about live streams. A real camera hands over a frame every 33 ms, each frame has a deadline, and a batch run hides everything that happens to that deadline.</p>
+<p>For calibration: Orange Pi's spec list, as relayed by CNX Software, rates the encoder at 8Kp30<sup id="fnref:rating"><a class="footnote-ref" href="#fn:rating">2</a></sup>. At 7680×4320 that's about 1.0 Gpixel/s, and 525 fps at 1080p is 1.09 Gpixel/s, so the rating holds up.</p>
+<h3 id="live-streams">Live streams<a class="headerlink" href="#live-streams" title="Permanent link">¶</a></h3>
+<p>To get an answer for live streams I ran a second test that paces every session at a real 30 fps. It counts how late the encoder gets and how long each frame spends crossing it, from the frame entering the encoder to the encoded frame leaving it. This one test runs through GStreamer (<code>videotestsrc ! v4l2h264enc</code>), because it needed a live source and per-frame timing. That subgraph is the GStreamer encode path that works reliably on this board: all 532 sessions in the test completed every frame.</p>
+<p>With the VPU clock pinned (the next section explains why that matters), 18 sessions stay on schedule and 20 fall about 1.4 seconds behind over ten seconds of video. 18 × 30 is 540 fps, which is slightly above the batch maximum, so 18 sits right at the edge, and ten seconds is too short to show a drift of a percent or two. I plan for 17.</p>
+<p>Keeping up and being fast are two different questions, though:</p>
+<table>
+<thead>
+<tr>
+<th>Live 1080p30 sessions, clock pinned</th>
+<th>Typical encoder latency</th>
+<th>In frames at 30 fps</th>
+<th>Frames slower than one frame period</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>6 ms</td>
+<td>0.2</td>
+<td>almost none</td>
+</tr>
+<tr>
+<td>8</td>
+<td>19 ms</td>
+<td>0.6</td>
+<td>about 5%</td>
+</tr>
+<tr>
+<td>12</td>
+<td>34 ms</td>
+<td>1</td>
+<td>about half</td>
+</tr>
+<tr>
+<td>18</td>
+<td>65 ms</td>
+<td>2</td>
+<td>nearly all</td>
+</tr>
+</tbody>
+</table>
+<p><strong>That latency is added delay, on every frame, for as long as the stream runs.</strong> At 12 sessions the encoder alone puts a full frame between the camera and whoever is watching; at 18 it's two frames, and the slow ones reach 100 ms, three frames. Nothing is dropped and the stream keeps its rate, so a throughput test never shows it, but it comes straight out of the glass-to-glass budget. (Typical here means the median across sessions of each session's own median.) No session count gets literally every frame through within one frame period; even a single session misses a few in a thousand. If you need about 95% of frames encoded within their own period, plan for about 8 streams, not 17.</p>
+<p>Whether that matters depends on where the decision happens. If something on the board looks at the raw frames, a detector on the NPU or a tracker, the encoder isn't in that path at all, and its queue costs you nothing. It matters when the decision is made downstream of the compressed stream: a remote operator steering a robot, an FPV pilot, a server doing inference on what the board sends. A ground robot at 2 m/s moves 13 cm during 65 ms of encode; a car at 50 km/h moves almost a metre, before the frame has even left the board, never mind the network, the decoder and the display. For that kind of system, size for latency first and take the 8-stream answer (or fewer, if 95% isn't enough), or spread the cameras over more than one board.</p>
+<h3 id="decode">Decode<a class="headerlink" href="#decode" title="Permanent link">¶</a></h3>
+<p>Once it's streaming, one session decodes a 1080p HEVC frame in about 4 ms, which is roughly 250 fps<sup id="fnref:decrate"><a class="footnote-ref" href="#fn:decrate">4</a></sup>. Four concurrent sessions reach about 464 fps in aggregate. I checked whether the raw output was quietly measuring the NVMe instead of the decoder by re-running the 300-frame decode and the mixed encode-and-decode runs with the output in RAM. The numbers didn't change.</p>
+<h3 id="bitrate">Bitrate<a class="headerlink" href="#bitrate" title="Permanent link">¶</a></h3>
+<p>Every batch encode number above was measured at about 8.8 Mbps, and not because I chose it. The live test doesn't set a bitrate either, and I didn't record the one it got. The driver advertises a 500 kbps constant-bitrate default, but the reference client switches rate control off unless you ask for it, and the encoder then picks its own rate. Few real pipelines run 1080p at 8.8 Mbps, so the obvious question is whether the capacity numbers survive at the bitrate you'd actually use.</p>
+<p>They do. At 1 Mbps the encoder writes about a ninth of the bytes and runs at the same speed, and throughput stays flat from 0.5 to 16 Mbps. So the 525 fps ceiling and the stream counts hold whatever bitrate you set. Setting it works too: <code>constant</code> mode lands within about 2% of the target and <code>variable</code> within about 4%. Two of the client's other modes, <code>cvbr</code> and <code>standard</code>, crash it before the first frame, so stick to those two.</p>
+<h2 id="the-clock-governor">The clock governor<a class="headerlink" href="#the-clock-governor" title="Permanent link">¶</a></h2>
+<p>One encode session on this board delivers about 346 fps. Four deliver 484, and from six upward it's the 525 above. That curve looks like concurrency filling an engine, and it isn't. Pin the VPU clock and the same sweep reads 515 fps at one session and 527 at 24, within about 2% all the way across (one session may well be the fastest once process start-up is allowed for, but I only measured that start-up for decode, 60 to 90 ms against a 0.6 s run). The rise below six sessions is the clock, and the reason sits in three lines of the driver<sup id="fnref:driver"><a class="footnote-ref" href="#fn:driver">5</a></sup>:</p>
+<p><a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_dev.c#L614-L616"><code>driver/dev/mvx_dev.c:614-616</code></a></p>
+<div class="highlight"><pre><span></span><code><span class="n">stat</span><span class="o">-&gt;</span><span class="n">current_frequency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scmi_device_get_freq</span><span class="p">(</span><span class="n">ctx</span><span class="o">-&gt;</span><span class="n">opp_pmdomain</span><span class="p">);</span>
+<span class="n">stat</span><span class="o">-&gt;</span><span class="n">busy_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="o">-&gt;</span><span class="n">target_freq</span><span class="p">;</span>
+<span class="n">stat</span><span class="o">-&gt;</span><span class="n">total_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stat</span><span class="o">-&gt;</span><span class="n">current_frequency</span><span class="p">;</span>
+</code></pre></div>
+<p>The kernel's <code>simple_ondemand</code> governor sets a clock from busy time over total time. This driver hands it two frequencies instead, and the "busy" one is a clock the driver already decided it wants. Nothing measures how busy the engine is. The wanted clock comes from a load model: each session's frame size times the frame rate it <em>declared</em>, looked up in a table<sup id="fnref:model"><a class="footnote-ref" href="#fn:model">6</a></sup>. A session that declares nothing is assumed to run at 60 fps, which at 1080p buys one session 480 MHz, two sessions 600 and four 800. Only around five sessions does the model ask for the full 1.2 GHz. Those are exactly the clocks I measured.</p>
+<p>That has three consequences you'll feel.</p>
+<p><strong>Single-session benchmarks understate the engine by about a third.</strong> One unpinned session reaches 33 to 35% less than the same session pinned. Any figure quoted for this VPU from one session on a default setup is a figure about the governor.</p>
+<p><strong>A live stream gets a low clock.</strong> A paced 30 fps stream declares 30 fps and never runs faster, so the model never revises its guess. In the live test the unpinned clock sat at 300 MHz for one session and 800 MHz for eight. Nothing fell behind, but latency paid: 15 ms per frame at one session against 6 ms pinned<sup id="fnref:dmesg"><a class="footnote-ref" href="#fn:dmesg">7</a></sup>.</p>
+<p><strong>Every so often the clock falls to the floor for about a second.</strong> In roughly one batch run in six, the VPU spends a second or so at 150 MHz in the middle of a busy encode. At six sessions and up, where a run lasts several seconds, a batch job loses 8 to 13% and you'd shrug. A short run at one to four sessions can lose about 30 to 50%, because the lost second is most of it. Live, at 16 and 18 sessions, the drop hit three of four unpinned runs, and each finished about a second behind its pinned twin with no spare capacity to catch up. The encoder's own latency numbers won't show it, since they only time a frame from encoder input to output; it shows up as the whole run finishing late. It isn't thermal (47 °C peak against a 60 °C trip point), and I haven't pinned down the trigger<sup id="fnref:floor"><a class="footnote-ref" href="#fn:floor">8</a></sup>.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../img/governor-residency.svg" data-desc-position="bottom"><img alt="Time at each VPU clock for one batch session and for 18 live sessions, governor default versus clock pinned" src="../img/governor-residency.svg"></a></p>
+<p>The figure is the governor's own accounting of how long each run spent at each clock<sup id="fnref:transstat"><a class="footnote-ref" href="#fn:transstat">9</a></sup>. The single session spends more than half its time below full clock. At 18 live sessions, the unpinned run keeps the same ten seconds at 1.2 GHz, adds 1.3 seconds at the floor and finishes 1.5 seconds late. Most of the pinned run's small overrun is the test itself: the same pipeline with the encoder removed overruns by 0.2 to 0.3 s.</p>
+<p>The fix is one line, and it doesn't survive a reboot, so put it with your boot-time tuning:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span>performance<span class="w"> </span>&gt;<span class="w"> </span>/sys/class/devfreq/CIXH3010:00/governor
+</code></pre></div>
+<p>Pinned, I saw zero floor drops in 102 measurements, against ten in 48 comparable runs without it, and throughput stayed flat from one session to 24. The one cost I haven't measured is idle power at a held 1.2 GHz, and on a battery-powered device that's the number that decides it.</p>
+<h2 id="encode-and-decode-together">Encode and decode together<a class="headerlink" href="#encode-and-decode-together" title="Permanent link">¶</a></h2>
+<p>Running encode and decode at the same time costs less than running them one after the other. With four sessions on each side at 300 frames, four decodes alone take 2.58 s, four encodes alone 2.48 s, and all eight together 3.81 s. That's 0.75 of the sum, and about one and a half times the longer leg on its own. At eight per side, with shorter 60-frame sessions, the mixed run costs about 0.9 of the sum. The ratios held across four runs and two reboots, and moving the decode output from NVMe to RAM changed the 0.75 by one part in a thousand.</p>
+<p>For sizing that means two things. Budgeting a pipeline as "encode capacity plus decode capacity" is conservative at the counts I measured. Treating encode and decode as two independent engines is wrong at all of them. They were never two engines in the first place: both nodes feed the one scheduler, the same four slots and the same cores. Why the pair costs less than the sum is the part wall times can't settle. Idle engine time in each leg on its own, memory bandwidth and the CPU side are all candidates, and I can't separate them. And I never ran a connected decode-to-encode transcode chain, so none of this is a transcode number.</p>
+<h2 id="which-software-path">Which software path<a class="headerlink" href="#which-software-path" title="Permanent link">¶</a></h2>
+<p>GStreamer's <code>v4l2h265dec</code> on this board stalls silently, even with one session, and I haven't found the reason. <code>v4l2h264enc</code> is better behaved but picky about what feeds it. The same 60 raw frames encode fine from <code>videotestsrc</code> with a capsfilter and fail with <code>not-negotiated</code> from <code>filesrc ! rawvideoparse</code>, and I didn't log the negotiation, so I can't tell you why. The only VA-API backend installed is an AMD <code>radeonsi</code> driver in a GPU compatibility directory, nothing that names the VPU, and there's no OMX plugin.</p>
+<p>So for anything you need to rely on, drive V4L2 directly, the way the board's reference clients, <code>mvx_encoder</code> and <code>mvx_decoder</code>, do. Don't hard-code the node numbers either: video0 for decode and video1 for encode is only the order the driver registered them in, so find them by the names the driver gives them, <code>mvxdec</code> and <code>mvxenc</code> (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/if/v4l2/mvx_ext_v4l2.c#L175-L188"><code>mvx_ext_v4l2.c:175-188</code></a>), which V4L2 exposes in <code>/sys/class/video4linux/video*/name</code>. Both nodes are multi-planar. Every fresh open starts at 64×64 <code>NM12</code> on both ports, so set the format explicitly instead of trusting what you read back. And if you measure through GStreamer anyway, remember my "decode serialises": a measurement through one vendor stack is a fact about that stack.</p>
+<h2 id="sizing-a-pipeline-on-it">Sizing a pipeline on it<a class="headerlink" href="#sizing-a-pipeline-on-it" title="Permanent link">¶</a></h2>
+<p>Pin the clock first, then quote per-session numbers from a pinned run or from six or more sessions. At 1080p that gives about 17 live H.264 streams at 30 fps with roughly 65 ms of encoder latency each, or about 8 if roughly 95% of frames have to be encoded within their own frame period. Encode and decode share the engine sub-additively. And the camera side will run out long before the encoder does.</p>
+<p>What I haven't measured is what a deployment actually looks like. That means a camera feeding the encoder end to end, a decode-to-encode transcode chain, live runs at the ceiling long enough to show a percent of drift, and the power cost of pinning. The first one is next, and it's where the glass-to-glass latency budget for this board gets its encode term.</p>
+<div class="footnote">
+<hr>
+<ol>
+<li id="fn:method">
+<p>The evidence base is four instrumented runs of the same harness across two reboots and an NPU driver upgrade, plus a follow-up session for the pinned-clock, rate-control, live and RAM-output measurements. The batch runs drive V4L2 through the reference clients: throughput figures are medians of three or more repetitions per session count, and every output, encode and decode, is checked by MD5 against a sequential single-session reference (encode references are validated by frame count first, since compressed size isn't predictable). The live test is different. It runs through GStreamer into a null sink, hashes nothing, counts output buffers to confirm every frame arrived, times each frame at the encoder's input and output pads, and has two repetitions per configuration.&nbsp;<a class="footnote-backref" href="#fnref:method" title="Jump back to footnote 1 in the text">↩</a></p>
+</li>
+<li id="fn:rating">
+<p><a href="https://www.cnx-software.com/2025/10/15/orange-pi-6-plus-cix-p1-sbc-64gb-lpddr5-45-tops-ai-performance/">Jean-Luc Aufranc, "Orange Pi 6 Plus – CIX P1 SBC offers up to 64GB LPDDR5 memory, 45 TOPS of AI performance", CNX Software, 15 October 2025.</a> The figure is Orange Pi's, relayed by CNX. I didn't find a primary CIX document, and the pixel conversion assumes 8K means 7680×4320.&nbsp;<a class="footnote-backref" href="#fnref:rating" title="Jump back to footnote 2 in the text">↩</a></p>
+</li>
+<li id="fn:lsid">
+<p>I couldn't find out what LSID stands for. CIX's driver uses it only as a name, and neither Arm's public Mali-V material nor the open-source work on other Mali-V hosts expands it. What the driver does show is what one is: a block of per-slot registers (core limits, the session's own page-table root, interrupt state) that the scheduler saves when a session leaves the slot and restores when it comes back (<a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_lsid.h#L56-L66"><code>mvx_lsid.h:56-66</code></a>).&nbsp;<a class="footnote-backref" href="#fnref:lsid" title="Jump back to footnote 3 in the text">↩</a></p>
+</li>
+<li id="fn:decrate">
+<p>The harness times whole decoder processes, so its raw figure (about 237 fps at 300 frames) also pays for process start, device open, buffer setup and teardown, which a real pipeline pays once. Timing the same decode at 60 and 300 frames separates the two: about 60 to 90 ms fixed, about 4 ms per frame. The decode clock wasn't recorded, so treat 250 fps as a floor rather than the engine's ceiling.&nbsp;<a class="footnote-backref" href="#fnref:decrate" title="Jump back to footnote 4 in the text">↩</a></p>
+</li>
+<li id="fn:driver">
+<p>CIX's published driver at commit <code>523663b</code>. The board's package passes <code>dpkg -V</code>, but I can't prove the installed module was built from exactly this tree. What I can show is that the clocks the code predicts are the clocks the board runs at, session count by session count.&nbsp;<a class="footnote-backref" href="#fnref:driver" title="Jump back to footnote 5 in the text">↩</a></p>
+</li>
+<li id="fn:model">
+<p>The model lives in <a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_scheduler.c#L1028-L1091"><code>mvx_scheduler.c</code></a>: macroblocks per frame times declared frame rate, doubled for an encoder ("the performance of encode is half that of decode", says the comment), summed over sessions and looked up in a <a href="https://github.com/cixtech/cix_opensource__vpu_driver/blob/523663b7970b5e5cdd583edbe85659827510d285/driver/dev/mvx_dev.c#L165-L172">six-row table</a> from 150 MHz to 1.2 GHz. The driver does swap in the measured rate, but only after a 500 ms window and only when it beats the declared one by more than 20%, so a batch encode eventually climbs and a short job is half over by then.&nbsp;<a class="footnote-backref" href="#fnref:model" title="Jump back to footnote 6 in the text">↩</a></p>
+</li>
+<li id="fn:dmesg">
+<p>Along the way <code>dmesg</code> fills with <code>Invalid frame period from client (1/30). Return 60/1</code>. It's noise: the check runs on the encoded-output side and stores nothing, while the input side took the 30 fps, as the clock residency shows.&nbsp;<a class="footnote-backref" href="#fnref:dmesg" title="Jump back to footnote 7 in the text">↩</a></p>
+</li>
+<li id="fn:floor">
+<p>The load model has three ways for a session to report zero demand, and reaching the 150 MHz tier needs every session to report zero at once. That's my best guess at the trigger, not a measurement. One more side effect of pinning: the load model also raises a minimum CPU clock on the VPU's behalf, and pinned it no longer does. VPU throughput didn't suffer for it.&nbsp;<a class="footnote-backref" href="#fnref:floor" title="Jump back to footnote 8 in the text">↩</a></p>
+</li>
+<li id="fn:transstat">
+<p>Two traps if you parse <code>trans_stat</code> yourself. The current clock's row is prefixed with <code>*</code>, and since the VPU idles at its floor between jobs, a parser that anchors on digits silently drops the 150 MHz row from every reading. I did exactly that once and retracted a correct finding because of it. And after roughly eleven days of uptime the time column grows wide enough to run into the transition count, so reset the counters before each measurement by writing to the file.&nbsp;<a class="footnote-backref" href="#fnref:transstat" title="Jump back to footnote 9 in the text">↩</a></p>
+</li>
+</ol>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+  
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+        
+          
+          <a href="../isp-architectures/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Two ISP Architectures - Pi 5 and Orange Pi 6 Plus">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Two ISP Architectures - Pi 5 and Orange Pi 6 Plus
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../about/" class="md-footer__link md-footer__link--next" aria-label="Next: About">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                About
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://gtog.dev/feed_rss_created.xml" target="_blank" rel="noopener" title="gtog.dev" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M64 32C28.7 32 0 60.7 0 96v320c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64zm32 104c0-13.3 10.7-24 24-24 137 0 248 111 248 248 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-110.5-89.5-200-200-200-13.3 0-24-10.7-24-24m0 96c0-13.3 10.7-24 24-24 83.9 0 152 68.1 152 152 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-57.4-46.6-104-104-104-13.3 0-24-10.7-24-24m0 120a32 32 0 1 1 64 0 32 32 0 1 1-64 0"></path></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/astavonin/glass-to-glass" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://www.linkedin.com/in/astavonin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.instant", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "toc.follow", "navigation.sections", "navigation.tabs", "toc.integrate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>
