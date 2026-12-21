@@ -16,7 +16,7 @@ The Raspberry Pi 5 has no hardware video encoder. Whatever the codec, H.264 or H
 
 My first answer came from `testsrc2`. Two synthetic 1080p30 streams into libx264, measure the CPU, done: it's the benchmark everyone runs, because it needs no camera and gives the same answer every time. When I finally ran the real path, two CSI cameras through the ISP into the same encoder with the same settings, the synthetic method turned out to overstate it by 1.7 to 1.8 times. Same encoder, same preset, same thirteen x264 fields in the stream. Most of that gap is still unexplained. I come back to it near the end, because it matters more to people who benchmark than to people who build.
 
-Everything below was measured on 17 and 18 December 2026 on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.47+rpt-rpi-2712`, rpicam-apps 1.9.1 on libcamera `v0.5.2+99-bfd68f78`, ffmpeg 7.1.2, with the stock fan running unless I say otherwise and nothing plugged into USB[^bench].
+Everything below was measured on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.47+rpt-rpi-2712`, rpicam-apps 1.9.1 on libcamera `v0.5.2+99-bfd68f78`, ffmpeg 7.1.2, with the stock fan running unless I say otherwise and nothing plugged into USB[^bench].
 
 | Question | Answer, on these scenes |
 | --- | --- |
@@ -78,8 +78,8 @@ The more important lesson came a day later. Same board, same command, same camer
 
 | Day | Scaled share | IMX708 stream | IMX477 stream |
 | --- | --- | --- | --- |
-| 17 December | 24.5–26.8% | 2.30–2.41 Mbit/s | 5.51–7.75 Mbit/s |
-| 18 December | 37.5% | 4.82 Mbit/s | 16.57 Mbit/s |
+| First day | 24.5–26.8% | 2.30–2.41 Mbit/s | 5.51–7.75 Mbit/s |
+| Next day | 37.5% | 4.82 Mbit/s | 16.57 Mbit/s |
 
 At CRF the encoder spends bits on whatever the scene gives it, and the second day's scenes gave it two to three times as much. The CPU followed. I'm not going to turn two days into a rule about content, but I'd stop quoting any CPU figure for software encode as if it belonged to the board. It belongs to the scene. Your 1080p30 is not my 1080p30.
 
