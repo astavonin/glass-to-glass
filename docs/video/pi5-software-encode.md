@@ -18,6 +18,12 @@ My first answer came from `testsrc2`. Two synthetic 1080p30 streams into libx264
 
 Everything below was measured on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.47+rpt-rpi-2712`, rpicam-apps 1.9.1 on libcamera `v0.5.2+99-bfd68f78`, ffmpeg 7.1.2, with the stock fan running unless I say otherwise and nothing plugged into USB[^bench].
 
+!!! note "Two ways to count CPU"
+
+    The **busy share** is the fraction of time the four cores weren't idle, all four averaged together: what `top` would tell you, divided by four. Its catch is that it doesn't say how fast the cores were running. The `ondemand` governor moves them between 1500 and 2400 MHz on its own, so 30% busy at 1800 MHz and 30% busy at 2400 MHz are different amounts of work.
+
+    The **scaled share** fixes that by multiplying the busy share by the mean clock over 2400 MHz. It's the share of what the board can do flat out, and it's the number that compares across runs. Unless a figure says busy, every CPU percentage on this page is a scaled share. [Two cameras](#what-two-cameras-cost) shows a run where the two disagree.
+
 | Question | Answer, on these scenes |
 | --- | --- |
 | Two CSI cameras, 1080p30, libx264 `ultrafast` | 24.5–26.8% of the CPU one day, 37.5% the next |
@@ -26,8 +32,6 @@ Everything below was measured on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.
 | Decoding 1080p30 next to it | HEVC in hardware 0.6% per stream, H.264 in software 4.9% |
 | Heat with the fan running | 63.7 °C peak at full load for 300 s, no throttle bit |
 | Heat with the fan held off | soft-limit bit after 355 s, 84 °C after 432 s |
-
-Unless it says busy, every CPU percentage on this page is a **scaled share**: the busy share of all four cores, multiplied by the window's mean clock over 2400 MHz. It's the share of what the board could deliver flat out, and the next section shows why the plain busy share lies.
 
 ## There is no encoder
 
