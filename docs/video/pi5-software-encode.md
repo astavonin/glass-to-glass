@@ -74,7 +74,7 @@ Constrained Baseline, CRF 23, a keyframe every second. Both cameras, the IMX708 
 | 2 | 31.9% | 1848 MHz | 24.5% |
 | 3 | 30.8% | 2086 MHz | 26.8% |
 
-Look at run 3. Lowest busy share of the three, and it's tied for the most expensive. The `ondemand` governor happened to spend 43% of that window at 2400 MHz, so the same work took a smaller slice of faster cycles. A busy share without its clock compares nothing across runs, and on this board the governor moves the clock between 1500 and 2400 MHz on its own schedule. That's why every figure here is scaled.
+Look at run 3. Lowest busy share of the three, and it's tied for the most expensive. The `ondemand` governor happened to spend 43% of that window at 2400 MHz, so the same work took a smaller slice of faster cycles. That one run is the whole case for scaling.
 
 For scale, the two cameras running with no encoder, frames thrown at `/dev/null`, cost 1.7%. I didn't count delivered frames on that run, so read it as the cost of two capture processes running rather than proof that both streamed, but it's enough to say the encoder is essentially all of the bill.
 
