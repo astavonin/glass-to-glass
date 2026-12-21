@@ -10,6 +10,8 @@ The Raspberry Pi 5 has a clean upstream kernel stack, a walkable media graph, a 
 
 **[The Linux Camera Stack](linux-camera-stack.md)** — V4L2 device nodes and capability bits, the Media Controller graph, stride and buffer ownership, and the block topology of the Pi 5 capture path. Measured on one board and one kernel, with the versions listed; the shapes generalise and the node numbers do not.
 
+**[What Software Encode Costs on a Pi 5](pi5-software-encode.md)**: two CSI cameras into libx264 on a board with no video encoder. The CPU share at a stated clock, how many paced 1080p30 encodes keep pace, decode and transcode beside them, heat with and without the fan, and the cameras losing frames with nothing in any log.
+
 ## Related
 
 - [Two ISP Architectures: Pi 5 and Orange Pi 6 Plus](../npu-gpu/isp-architectures.md) — the two capture stacks compared side by side: the Pi 5's kernel-described hardware against the CIX vendor daemon and its single private ioctl. The reason one board is boring to capture from and the other resets.

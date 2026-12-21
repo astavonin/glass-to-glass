@@ -61,6 +61,7 @@ nav:
     - video/index.md
     - Camera Sensor Fundamentals: video/camera-sensor-fundamentals.md
     - The Linux Camera Stack: video/linux-camera-stack.md
+    - What Software Encode Costs on a Pi 5: video/pi5-software-encode.md
   - CI:
     - ci/index.md
     - Integration Testing for Linux Video Pipelines: ci/integration-testing.md
