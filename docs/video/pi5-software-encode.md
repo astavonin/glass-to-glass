@@ -12,9 +12,11 @@ tags:
 
 # What software encode costs on a Raspberry Pi 5
 
-The first number I had for this came from `testsrc2`. Two synthetic 1080p30 streams into libx264, measure the CPU, done: it's the benchmark everyone runs because it needs no camera and gives the same answer every time. When I finally ran the real path, two CSI cameras through the ISP into the same encoder with the same settings, the synthetic method turned out to overstate it by 1.7 to 1.8 times. Same encoder, same preset, same thirteen x264 fields in the stream. Most of that gap is still unexplained, and I'll come back to it near the end, because it matters more to people who benchmark than to people who build.
+The Raspberry Pi 5 has no hardware video encoder. Every H.264 stream that leaves this board is libx264 running on the same four Cortex-A76 cores that also run capture, the network stack and whatever you wanted the board for in the first place. So before putting cameras on it, I wanted three numbers: what encoding costs, how many streams fit, and what breaks first when they don't.
 
-The question this page answers is the one the gap was supposed to answer: the Pi 5 has no hardware video encoder, so what does encoding on its CPU actually cost, how many streams fit, and what breaks first. Everything below was measured on 17 and 18 December 2026 on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.47+rpt-rpi-2712`, rpicam-apps 1.9.1 on libcamera `v0.5.2+99-bfd68f78`, ffmpeg 7.1.2, with the stock fan running unless I say otherwise and nothing plugged into USB[^bench].
+My first answer came from `testsrc2`. Two synthetic 1080p30 streams into libx264, measure the CPU, done: it's the benchmark everyone runs, because it needs no camera and gives the same answer every time. When I finally ran the real path, two CSI cameras through the ISP into the same encoder with the same settings, the synthetic method turned out to overstate it by 1.7 to 1.8 times. Same encoder, same preset, same thirteen x264 fields in the stream. Most of that gap is still unexplained. I come back to it near the end, because it matters more to people who benchmark than to people who build.
+
+Everything below was measured on 17 and 18 December 2026 on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.47+rpt-rpi-2712`, rpicam-apps 1.9.1 on libcamera `v0.5.2+99-bfd68f78`, ffmpeg 7.1.2, with the stock fan running unless I say otherwise and nothing plugged into USB[^bench].
 
 | Question | Answer, on these scenes |
 | --- | --- |
