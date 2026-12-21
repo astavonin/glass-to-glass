@@ -12,7 +12,7 @@ tags:
 
 # What software encode costs on a Raspberry Pi 5
 
-The Raspberry Pi 5 has no hardware video encoder. Every H.264 stream that leaves this board is a software encoder, libx264 here, running on the same four Cortex-A76 cores that also run capture, the network stack and whatever you wanted the board for in the first place. So before putting cameras on it, I wanted three numbers: what encoding costs, how many streams fit, and what breaks first when they don't.
+The Raspberry Pi 5 has no hardware video encoder. Whatever the codec, H.264 or HEVC, every stream this board sends is encoded in software (libx264 on this page) on the same four Cortex-A76 cores that also run capture, the network stack and whatever you wanted the board for in the first place. So before putting cameras on it, I wanted three numbers: what encoding costs, how many streams fit, and what breaks first when they don't.
 
 My first answer came from `testsrc2`. Two synthetic 1080p30 streams into libx264, measure the CPU, done: it's the benchmark everyone runs, because it needs no camera and gives the same answer every time. When I finally ran the real path, two CSI cameras through the ISP into the same encoder with the same settings, the synthetic method turned out to overstate it by 1.7 to 1.8 times. Same encoder, same preset, same thirteen x264 fields in the stream. Most of that gap is still unexplained. I come back to it near the end, because it matters more to people who benchmark than to people who build.
 
