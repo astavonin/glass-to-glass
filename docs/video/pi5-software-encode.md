@@ -148,9 +148,9 @@ kernel log: 2 new lines; get_throttled 0x0 before, 0x0 after
 
 The two kernel lines are the `Using a link rate of 900 Mbps` notices the unloaded run printed too. Nothing in rpicam-vid, nothing in the kernel, no throttle bit. I don't know why encodes starve the cameras and a burn doesn't. The burn and the encodes differ in more ways than CPU time (memory traffic, cache footprint, thread count), and I measured none of them, so I'm not going to guess. What I'd take from it is operational: **count the frames in the camera's output**, because nothing else will tell you, and don't put more encode work beside live cameras than the stream-count table above says fits on its own.
 
-### Encodes fall behind while delivering every frame
+### Encodes fed from a file fall behind instead
 
-At the first count that fell behind, every stream still delivered 600 of 600 frames. ffmpeg's stderr said nothing about drops or lateness, the kernel log gained nothing, and `get_throttled` read `0x0`. The final speed is the only signal: a pipeline that doesn't watch it will take longer than 20 seconds to write 20 seconds of video and report success.
+The overload shows up differently when the source can wait. A camera can't: a frame that isn't picked up in time is gone, which is the loss above. The clip encodes in the stream-count sweep read from a file, and a file just waits for the encoder. So at the first count that fell behind, every stream still delivered 600 of 600 frames, ffmpeg's stderr said nothing about drops or lateness, the kernel log gained nothing, and `get_throttled` read `0x0`. The only sign was the final speed: 20 seconds of video took longer than 20 seconds to encode. The decode-into-encode chains further down behaved the same way. A pipeline that doesn't watch its speed will report success.
 
 ### Heat, with and without the fan
 
