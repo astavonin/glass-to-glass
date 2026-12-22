@@ -103,7 +103,7 @@ At CRF the encoder spends bits on whatever the scene gives it, and the second da
 
 ## How many encodes fit
 
-Cameras are a bad instrument for a stream-count sweep: there are two of them, and as the last section showed, the scene changes under you. So for the count I recorded 300 raw frames, 10 s of each camera's scene, and fed the clip to N concurrent `ffmpeg` encodes with the same x264 settings, looped to 20 s and paced at 30 fps by `-re`:
+Cameras are a bad instrument for a stream-count sweep: there are two of them, and as the last section showed, the scene changes under you. So for the count I recorded 300 raw frames, 10 s of each camera's scene, and ran one sweep per clip: N separate `ffmpeg` processes, all encoding the same clip at the same time with the same x264 settings, looped to 20 s and paced at 30 fps by `-re`. N went up by one until a stream fell behind. Nothing else ran on the board, no cameras either, and the encoders shared all four cores (each libx264 runs four slice threads, and the scheduler puts them wherever it likes):
 
 ```bash
 ffmpeg -re -stream_loop -1 -f rawvideo -pix_fmt yuv420p -video_size 1920x1080 -framerate 30 -i imx708.yuv -t 20 \
@@ -120,7 +120,7 @@ The pass mark is the **final speed**, the last `speed=` that ffmpeg writes to `-
 | 4 | 87.6% | 1.02x | 91.4% | 0.906–0.921x |
 | 5 | 94.6% | 0.863–0.873x | | |
 
-Four on one scene, three on the other. Both edges are closer than the final speeds make them look: at N = 4 on the IMX708 clip one stream's progress dipped to 0.794x mid-run before catching up, and at N = 3 on the IMX477 clip the lowest reading was 0.997x. Another fresh IMX708 clip, captured for the decode runs below, also kept four on pace at 80.1% and fell behind at five. Each count is one 20 s run. That's what one run did, not a sustained capacity, and I wouldn't plan for the edge.
+So the answer is a total for the whole board, not per core and not per type: four concurrent 1080p30 encodes of the IMX708 scene, or three of the busier IMX477 scene. I didn't run a mix of the two clips; on these figures a mix should land between them. Both edges are closer than the final speeds make them look: at N = 4 on the IMX708 clip one stream's progress dipped to 0.794x mid-run before catching up, and at N = 3 on the IMX477 clip the lowest reading was 0.997x. Another fresh IMX708 clip, captured for the decode runs below, also kept four on pace at 80.1% and fell behind at five. Each count is one 20 s run. That's what one run did, not a sustained capacity, and I wouldn't plan for the edge.
 
 Notice what didn't happen at the first count that fell behind. **Every stream still delivered 600 of 600 frames.** ffmpeg's stderr held one line per stream, the harmless `Estimating duration from bitrate` notice from the raw demuxer, and nothing about drops, duplicates or lateness. The kernel log gained nothing. `get_throttled` read `0x0` before and after. The overload is visible in exactly one place, the speed, and a file-based pipeline would happily take longer than 20 seconds to write 20 seconds of video and report success.
 
