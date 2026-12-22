@@ -208,7 +208,13 @@ The decoder is easy to miss, because ffmpeg's obvious route to it doesn't work. 
 [vist#0:0/hevc] [dec:hevc_v4l2m2m] Error while opening decoder: Invalid argument
 ```
 
-`h264_v4l2m2m` fails the same way. The route that works is `-hwaccel drm`, which drives the stateless HEVC decoder: the debug log says `Hwaccel V4L2 HEVC stateless V4`, picks `drm_prime` frames, and the node it opens belongs to `rpi-hevc-dec`. Hand it H.264 under the same flag and it logs no hwaccel line, picks no `drm_prime` format and decodes anyway, on the CPU, because there is no H.264 decoder for it to find.
+`h264_v4l2m2m` fails the same way. The route that works is `-hwaccel drm`. The catch is that `-hwaccel` never fails loudly: if it can't use the hardware, ffmpeg quietly decodes in software and the output looks the same. So the only way to know which one you got is to ask for the debug log:
+
+```bash
+ffmpeg -v debug -hwaccel drm -i in.hevc -f null - 2>&1 | grep -E 'Hwaccel|drm_prime'
+```
+
+With HEVC input that prints a `Hwaccel V4L2 HEVC stateless V4` line and picks `drm_prime` frames, the hardware-frame format, and the node it opens belongs to `rpi-hevc-dec`. That's the decoder working. Give it H.264 with the same flag and neither line appears: it decodes on the CPU without a word, because there's no H.264 decoder for it to find.
 
 So I gave decode two legs: an HEVC encode of a camera clip through `-hwaccel drm`, and an H.264 encode of a fresh clip decoded in software. Both files were encoded once by software on the board, so neither is a camera path, and everything is paced at 30 fps to ffmpeg's null muxer.
 
