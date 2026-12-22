@@ -120,11 +120,9 @@ The pass mark is the **final speed**, the last `speed=` that ffmpeg writes to `-
 | 4 | 87.6% | 1.02x | 91.4% | 0.906–0.921x |
 | 5 | 94.6% | 0.863–0.873x | | |
 
-So the answer is a total for the whole board, not per core and not per type: four concurrent 1080p30 encodes of the IMX708 scene, or three of the busier IMX477 scene. I didn't run a mix of the two clips. Both edges are closer than the final speeds make them look: at N = 4 on the IMX708 clip one stream's progress dipped to 0.794x mid-run before catching up, and at N = 3 on the IMX477 clip the lowest reading was 0.997x. Another fresh IMX708 clip, captured for the decode runs below, also kept four on pace at 80.1% and fell behind at five. Each count is one 20 s run. That's what one run did, not a sustained capacity, and I wouldn't plan for the edge.
+So the answer is a total for the whole board, not per core and not per type: four concurrent 1080p30 encodes of the IMX708 scene, or three of the busier IMX477 scene. I didn't run a mix of the two clips. Each count is one 20 s run, and both edges were tight (one stream at N = 4 dipped to 0.794x mid-run before recovering), so I wouldn't plan for the edge.
 
-Notice what didn't happen at the first count that fell behind. **Every stream still delivered 600 of 600 frames.** ffmpeg's stderr held one line per stream, the harmless `Estimating duration from bitrate` notice from the raw demuxer, and nothing about drops, duplicates or lateness. The kernel log gained nothing. `get_throttled` read `0x0` before and after. The overload is visible in exactly one place, the speed, and a file-based pipeline would happily take longer than 20 seconds to write 20 seconds of video and report success.
-
-For a sense of what a hardware encoder buys, the [Orange Pi 6 Plus](../npu-gpu/vpu-parallel-sessions.md) kept 18 paced 1080p30 H.264 sessions on schedule over ten seconds of video, with its VPU clock pinned[^opi6]. That test fed GStreamer's `v4l2h264enc` from a synthetic `videotestsrc`, the very kind of source this page is about to distrust, and libx264 `ultrafast` isn't the VPU's encoder at the VPU's quality. None of those differences closes four against eighteen. And the bigger difference is where the work lands: the Orange Pi does it on a separate engine, while here the encodes are the CPU.
+For contrast, the [Orange Pi 6 Plus](../npu-gpu/vpu-parallel-sessions.md) kept 18 paced 1080p30 H.264 sessions on schedule with its hardware encoder[^opi6]. Its test differed in source, encoder and clock policy, but none of that closes four against eighteen, and there the work runs on a separate engine instead of on the CPU.
 
 ## What fails first, and how quietly
 
@@ -152,7 +150,7 @@ The two kernel lines are the `Using a link rate of 900 Mbps` notices the unloade
 
 ### Encodes fall behind while delivering every frame
 
-Covered above, and worth one more sentence because it's the same trap in a different place: frame counts and logs stay clean, and the final speed is the only signal. If your pipeline doesn't watch it, it doesn't know.
+At the first count that fell behind, every stream still delivered 600 of 600 frames. ffmpeg's stderr said nothing about drops or lateness, the kernel log gained nothing, and `get_throttled` read `0x0`. The final speed is the only signal: a pipeline that doesn't watch it will take longer than 20 seconds to write 20 seconds of video and report success.
 
 ### Heat, with and without the fan
 
@@ -239,5 +237,5 @@ Measure your scene's scaled share per stream at your settings, because mine won'
 What I haven't measured is most of what a real deployment adds. Every run here is 20 s, apart from the heat runs at 300 and 432 s, so nothing is sustained. No frame crosses a network: outputs went to local files or a null muxer. HEVC encode isn't here, since only software could do it. And the USB webcam from my older notes isn't either. With no JPEG decoder on this board its MJPEG has to be decoded on the CPU on top of the encode, which is exactly the load the camera-starvation result says to be careful with, but I had no webcam attached for these runs and won't carry its numbers over. Latency is the one that matters most for glass-to-glass, and none of these throughput runs measures it: that's the next measurement on this board.
 
 [^bench]: Four Cortex-A76 cores under one cpufreq policy, `ondemand` governor stepping 1500–2400 MHz in 100 MHz steps; the stock PWM fan with four speed states above off; `lsusb` shows only the root hubs. The busy share is 1 − (Δidle + Δiowait) / Δtotal over the aggregate `cpu` line of `/proc/stat`, measured from 5 s to 17 s after the processes launch, and counts every process on the board. The scaled share multiplies it by the mean clock from cpufreq's `time_in_state` residency over the same window, divided by 2400 MHz.
-[^opi6]: [Video encode and decode on the Orange Pi 6 Plus](../npu-gpu/vpu-parallel-sessions.md#live-streams), "Live streams". At 20 sessions that test fell about 1.4 s behind.
+[^opi6]: [Video encode and decode on the Orange Pi 6 Plus](../npu-gpu/vpu-parallel-sessions.md#live-streams), "Live streams": ten seconds of video per session, VPU clock pinned, fed from a synthetic `videotestsrc` through GStreamer's `v4l2h264enc`. At 20 sessions it fell about 1.4 s behind.
 [^thermal]: [Frequency management and thermal control](https://github.com/raspberrypi/documentation/blob/691dd2728542b8fe9942d92e195616a04547ee27/documentation/asciidoc/computers/raspberry-pi/frequency-management.adoc), Raspberry Pi documentation: "When the core temperature is between 80°C and 85°C, the Arm cores will be progressively throttled back." The `get_throttled` bit meanings are in the [vcgencmd section](https://github.com/raspberrypi/documentation/blob/691dd2728542b8fe9942d92e195616a04547ee27/documentation/asciidoc/computers/os/graphics-utilities.adoc).
