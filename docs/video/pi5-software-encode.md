@@ -85,7 +85,7 @@ The more important lesson came a day later. Same board, same command, same camer
 | First day | 24.5–26.8% | 2.30–2.41 Mbit/s | 5.51–7.75 Mbit/s |
 | Next day | 37.5% | 4.82 Mbit/s | 16.57 Mbit/s |
 
-At CRF the encoder spends bits on whatever the scene gives it, and the second day's scenes gave it two to three times as much. The CPU followed. I'm not going to turn two days into a rule about content, but I'd stop quoting any CPU figure for software encode as if it belonged to the board. It belongs to the scene. Your 1080p30 is not my 1080p30.
+At CRF the encoder spends bits on whatever the scene gives it, and the second day's scenes gave it two to three times as much. The CPU followed. The cameras didn't move, so I think it could be the light: a dimmer room means more sensor gain, more noise, and noise is exactly what an encoder can't predict from the previous frame. But I didn't record exposure or gain on either day and I don't remember what the room looked like, so that's a guess. I'm not going to turn two days into a rule about content, but I'd stop quoting any CPU figure for software encode as if it belonged to the board. It belongs to the scene. Your 1080p30 is not my 1080p30.
 
 ??? note "Where the missing 11 frames go"
 
