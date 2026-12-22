@@ -14,7 +14,7 @@ tags:
 
 The Raspberry Pi 5 has no hardware video encoder. Whatever the codec, H.264 or HEVC, every stream this board sends is encoded in software (libx264 on this page) on the same four Cortex-A76 cores that also run capture, the network stack and whatever you wanted the board for in the first place. So before putting cameras on it, I wanted three numbers: what encoding costs, how many streams fit, and what breaks first when they don't.
 
-My first answer came from `testsrc2`. Two synthetic 1080p30 streams into libx264, measure the CPU, done: it's the benchmark everyone runs, because it needs no camera and gives the same answer every time. When I finally ran the real path, two CSI cameras through the ISP into the same encoder with the same settings, the synthetic method turned out to overstate it by 1.7 to 1.8 times. Same encoder, same preset, same thirteen x264 fields in the stream. Most of that gap is still unexplained. I come back to it near the end, because it matters more to people who benchmark than to people who build.
+My first answer came from `testsrc2`. Two synthetic 1080p30 streams into libx264, measure the CPU, done: it's the benchmark everyone runs, because it needs no camera and gives the same answer every time. When I finally ran the real path, two CSI cameras through the ISP into the same encoder with the same settings, the synthetic method turned out to overstate it by 1.7 to 1.8 times, with the same encoder and the same settings. Most of that gap is still unexplained. I come back to it near the end, because it matters more to people who benchmark than to people who build.
 
 Everything below was measured on a Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.47+rpt-rpi-2712`, rpicam-apps 1.9.1 on libcamera `v0.5.2+99-bfd68f78`, ffmpeg 7.1.2, with the stock fan running unless I say otherwise and nothing plugged into USB[^bench].
 
@@ -85,13 +85,24 @@ The more important lesson came a day later. Same board, same command, same camer
 | First day | 24.5–26.8% | 2.30–2.41 Mbit/s | 5.51–7.75 Mbit/s |
 | Next day | 37.5% | 4.82 Mbit/s | 16.57 Mbit/s |
 
-At CRF the encoder spends bits on whatever the scene gives it, and the second day's scenes gave it two to three times as much. The CPU followed. The cameras didn't move, so I think it could be the light: a dimmer room means more sensor gain, more noise, and noise is exactly what an encoder can't predict from the previous frame. But I didn't record exposure or gain on either day and I don't remember what the room looked like, so that's a guess. I'm not going to turn two days into a rule about content, but I'd stop quoting any CPU figure for software encode as if it belonged to the board. It belongs to the scene. Your 1080p30 is not my 1080p30.
+At CRF the encoder spends bits on whatever the scene gives it, and the second day's scenes gave it two to three times as much. The CPU followed.
+
+The cameras didn't move, so I think it could be the light: a dimmer room means more sensor gain, more noise, and noise is exactly what an encoder can't predict from the previous frame. But I didn't record exposure or gain on either day and I don't remember what the room looked like, so that's a guess.
+
+Two days aren't a rule about content, but they're enough to stop quoting a CPU figure for software encode as if it belonged to the board. It belongs to the scene. Your 1080p30 is not my 1080p30.
 
 ??? note "Where the missing 11 frames go"
 
-    Every 20 s camera run delivers 587 to 589 frames instead of 600, alone or paired, so it isn't the encoder falling behind. It's startup.
+    Every 20 s camera run delivers 587 to 589 frames instead of 600, alone or paired. It isn't the encoder falling behind. It's startup, which libcamera's debug log accounts for almost completely:
 
-    With libcamera's debug log on, the IMX708's first sensor frame starts 150 ms after capture start and the last one 20009 ms after it: 597 frames start inside the run, so 3 slots never had a frame at all. Of the 597, libcamera marks the first 7 as startup frames, and rpicam-apps ignores any frame not marked successful ([`rpicam_app.cpp:1133-1135`](https://github.com/raspberrypi/rpicam-apps/blob/6782818adcb8b5559c2657bb144e78d69607681f/core/rpicam_app.cpp#L1133-L1135)). The log's first encoded frame follows `Frame start 7`. That leaves 590, and the file holds 589. One started frame goes missing and I can't tell you which one. The IMX477 works out the same way with a 207 ms start: 4, 7 and 1.
+    | Of 600 frame slots | IMX708 | IMX477 |
+    | --- | --- | --- |
+    | No sensor frame at all, because capture takes 150–207 ms to start | 3 | 4 |
+    | Startup frames, dropped on purpose | 7 | 7 |
+    | Started but missing, and I can't say which | 1 | 1 |
+    | Delivered | 589 | 588 |
+
+    libcamera marks startup frames, and rpicam-apps ignores any frame not marked successful ([`rpicam_app.cpp:1133-1135`](https://github.com/raspberrypi/rpicam-apps/blob/6782818adcb8b5559c2657bb144e78d69607681f/core/rpicam_app.cpp#L1133-L1135)); the log's first encoded frame follows `Frame start 7`.
 
     The 7 is AGC and AWB convergence. The Raspberry Pi IPA takes the larger of the two algorithms' convergence frame counts, each raised by the mistrusted-frame count when it isn't zero ([`ipa_base.cpp:345-389`](https://github.com/raspberrypi/libcamera/blob/bfd68f786964636b09f8122e6c09c230367390e7/src/ipa/rpi/common/ipa_base.cpp#L345-L389)), and logs it:
 
@@ -99,11 +110,13 @@ At CRF the encoder spends bits on whatever the scene gives it, and the second da
     Startup frames: 7 Invalid frames: 0
     ```
 
-    Two cameras together lost at most one frame more than each alone, but that's one solo run per camera, a comparison rather than a bound. The largest gap between consecutive packet timestamps was 34.0 ms in every file against a 33.3 ms frame period, so nothing in the middle of the runs looks like a lost frame either. I haven't shown that those timestamps follow the sensor's frame spacing, though, so treat the gap as what the file says, not what the sensor did.
+    Running both cameras together cost at most one more frame than each alone (one solo run per camera, so a comparison, not a bound). And nothing in the middle of the runs looks like a lost frame: the largest gap between packet timestamps was 34 ms in every file, one frame period. I haven't shown that those timestamps follow the sensor, though, so that's what the file says, not what the sensor did.
 
 ## How many encodes fit
 
-Cameras are a bad instrument for a stream-count sweep: there are two of them, and as the last section showed, the scene changes under you. So for the count I recorded 300 raw frames, 10 s of each camera's scene, and ran one sweep per clip: N separate `ffmpeg` processes, all encoding the same clip at the same time with the same x264 settings, looped to 20 s and paced at 30 fps by `-re`. N went up by one until a stream fell behind. Nothing else ran on the board, no cameras either, and the encoders shared all four cores (each libx264 runs four slice threads, and the scheduler puts them wherever it likes):
+Cameras are a bad instrument for a stream-count sweep: there are two of them, and as the last section showed, the scene changes under you. So I recorded 10 s of raw frames from each camera's scene and ran one sweep per clip: N separate `ffmpeg` processes encoding the same clip at once, with the same x264 settings, looped to 20 s and paced at 30 fps by `-re`. N went up by one until a stream fell behind.
+
+Nothing else ran on the board, cameras included, and the encoders shared all four cores: each libx264 runs four slice threads and the scheduler puts them wherever it likes.
 
 ```bash
 ffmpeg -re -stream_loop -1 -f rawvideo -pix_fmt yuv420p -video_size 1920x1080 -framerate 30 -i imx708.yuv -t 20 \
@@ -111,6 +124,7 @@ ffmpeg -re -stream_loop -1 -f rawvideo -pix_fmt yuv420p -video_size 1920x1080 -f
 ```
 
 The pass mark is the **final speed**, the last `speed=` that ffmpeg writes to `-progress`. Because `-re` paces the input, a stream that keeps up finishes near 1.00x however much CPU is spare (1.02x, in practice). It's a pass/fail reading, not a margin. Below 1.00x the stream took longer than its own duration.
+
 
 | N | IMX708 clip (5.65 Mbit/s), scaled share | final speed | IMX477 clip (17.93 Mbit/s), scaled share | final speed |
 | --- | --- | --- | --- | --- |
@@ -130,7 +144,7 @@ Three things go wrong on this board under encode load, and none of them announce
 
 ### The cameras lose frames, and nobody tells you
 
-This is the one I'd build around. I ran the two cameras on the same command as before, three ways, 20 s each:
+This is the one I'd build around. I ran the two cameras on the same command as before, three times, with a different load beside them each time:
 
 | Beside the cameras | Board | IMX708 | IMX477 | Largest gap |
 | --- | --- | --- | --- | --- |
@@ -138,7 +152,7 @@ This is the one I'd build around. I ran the two cameras on the same command as b
 | four `openssl speed sha256` processes | 99.9% busy at 2400 MHz | 589 / 600 | 587 / 600 | 34.0 ms |
 | four paced libx264 encodes of a clip | 95.6% busy at 2400 MHz | **447 / 600** | **354 / 600** | 100.0 ms |
 
-A four-core SHA-256 burn pinned the board flat and the cameras didn't notice. Four clip encodes put slightly less load on it and the IMX477 lost 41% of its frames. The clip encodes themselves fell to 0.82–0.83x. And the logs:
+A four-core SHA-256 burn pinned the board and the cameras didn't notice. Four clip encodes put slightly less load on it, and the IMX477 lost 41% of its frames while the clip encodes themselves fell behind. And the logs:
 
 ```text
 camera 0 imx708: 447/600 frames, largest frame gap 100.0 ms, 3.13 Mbit/s; log 32 lines, matching drop 0, underrun 0, overrun 0, error 0, late 0
@@ -146,7 +160,9 @@ camera 1 imx477: 354/600 frames, largest frame gap 100.0 ms, 9.47 Mbit/s; log 33
 kernel log: 2 new lines; get_throttled 0x0 before, 0x0 after
 ```
 
-The two kernel lines are the `Using a link rate of 900 Mbps` notices the unloaded run printed too. Nothing in rpicam-vid, nothing in the kernel, no throttle bit. I don't know why encodes starve the cameras and a burn doesn't. The burn and the encodes differ in more ways than CPU time (memory traffic, cache footprint, thread count), and I measured none of them, so I'm not going to guess. What I'd take from it is operational: **count the frames in the camera's output**, because nothing else will tell you, and don't put more encode work beside live cameras than the stream-count table above says fits on its own.
+The two kernel lines are link-rate notices that the unloaded run printed too. Nothing in rpicam-vid, nothing in the kernel, no throttle bit.
+
+I don't know why encodes starve the cameras and a burn doesn't. They differ in more than CPU time (memory traffic, cache footprint, thread count), and I measured none of that, so I won't guess. The lesson is operational: **count the frames in the camera's output**, because nothing else will tell you, and keep the encode load beside live cameras well under what the stream-count table says fits on its own.
 
 ### Encodes fed from a file fall behind instead
 
@@ -154,7 +170,7 @@ The overload shows up differently when the source can wait. A camera can't: a fr
 
 ### Heat, with and without the fan
 
-With the stock fan running, there's no story. Four paced encodes plus four SHA-256 processes held the board at 99.1% busy at 2400 MHz for 300 seconds. The SoC peaked at 63.7 °C, the fan never went past state 2 of its 4, the Arm clock never read below 2400 MHz, and `get_throttled` never set a bit. Raspberry Pi says the Arm cores start throttling between 80 and 85 °C[^thermal]. The fan keeps this load more than 16 °C short of that.
+With the stock fan running, there's no story. Four paced encodes plus a four-core SHA-256 burn kept the board flat out for five minutes. The SoC peaked at 63.7 °C, more than 16 °C below where Raspberry Pi says throttling starts[^thermal], the fan never passed half speed, and nothing throttled.
 
 Without the fan it's a different board. There's no clean switch for turning the fan off: the CPU thermal zone only offers the `step_wise` policy and refuses `user_space`. Its fan trip points (50, 60, 67.5 and 75 °C) are writable, though, so I pushed them above anything the run would reach:
 
@@ -163,7 +179,7 @@ Z=/sys/class/thermal/thermal_zone0
 for i in 4 3 2 1; do echo $((84000 + i * 1000)) | sudo tee $Z/trip_point_${i}_temp; done   # 88, 87, 86, 85 °C: highest first, so the trips stay in ascending order
 ```
 
-That kept the fan at 0 rpm for the whole run, and writing the old values back brings it on again. I ran the same load with a 600 s limit and a watchdog that stops everything at 84.0 °C, a degree short of the vendor's limit:
+That kept the fan at 0 rpm for the whole run, and writing the old values back brings it on again. Then the same load, with a watchdog that stops everything at 84 °C, a degree short of the vendor's limit:
 
 | Time | SoC | `get_throttled` |
 | --- | --- | --- |
@@ -203,17 +219,19 @@ So I gave decode two legs: an HEVC encode of a camera clip through `-hwaccel drm
 
 The hardware path is nearly free, and its 600 frames hash to the same MD5 as a software decode of the same file. Software H.264 isn't expensive either.
 
-Next to encodes, decode costs roughly what it costs alone. Two decode legs beside two encodes came to 1.00–1.11 times the sum of the same legs run separately for HEVC and 1.11–1.23 for H.264, though the H.264 encodes-alone baseline ran at a lower clock than the mixed runs, so part of that excess is the scaled share's clock assumption showing. The interesting result is at the top. Four encodes alone keep pace. Add one decode leg and they still do. Add two and, in every run in both start orders, **the four encodes fall below 1.00x while the decodes stay at 1.03x**: 0.952–0.989x with HEVC legs, 0.932–0.97x with H.264. The decodes win the contention and the encodes lose it, whichever starts first.
+Next to two encodes, decode costs about what it costs alone: at most a tenth more for HEVC and a fifth more for H.264.
 
-Chains are a decode feeding libx264 in the same process, `-re -hwaccel drm -i in.mp4` followed by the same x264 options, so a transcode with nothing in between. One and two HEVC chains cost 13.8% and 38.9%, 0.95 and 0.91 of their legs run separately; one and two H.264 chains cost 17.3% and 50.1%. How many keep pace:
+The interesting result is at the top. Four encodes alone keep pace, and still do with one decode beside them. Add a second decode and, in every run, **the four encodes fall behind while the decodes keep pace**, whichever starts first and whichever codec they decode. The decodes win the contention.
 
-| Clip | Raw encodes | HEVC hardware decode → libx264 | H.264 software decode → libx264 |
-| --- | --- | --- | --- |
-| HEVC decode clip | | 3 on pace, slowest of 4 at 0.987x | |
-| H.264 decode clip | | | 3 on pace, slowest of 4 at 0.881x |
-| one fresh clip, all three sweeps | 4 on pace, 5 at 0.921–0.938x | 4 on pace, 5 at 0.85–0.862x | 3 on pace, 4 at 0.877–0.897x |
+Chains are a decode feeding libx264 in the same process, `-re -hwaccel drm -i in.mp4` followed by the same x264 options: a transcode with nothing in between. A chain costs roughly its decode plus its encode. On their own clips, both kinds kept three chains on pace and fell behind at four. On one more clip I ran all three sweeps side by side:
 
-On the fresh clip the hardware decoder bought one extra chain over software decode. On the other two clips, each its own capture, both kinds stopped at three. One extra stream on one clip out of three is what the hardware decoder is worth to a transcode on this board, and the 0.987x against 0.881x at four tells you which side is nearer the edge. Across all 112 decode and chain runs, 17 of them with something falling behind, the logs, the kernel and `get_throttled` stayed as clean as everywhere else.
+| One clip, paced 1080p30 | On pace | First count behind |
+| --- | --- | --- |
+| Raw-frame encodes | 4 | 5 |
+| HEVC hardware decode → libx264 | 4 | 5 |
+| H.264 software decode → libx264 | 3 | 4 |
+
+So the hardware decoder bought one extra transcode on one clip out of three. That's its whole value to a transcode on this board: decode was never the expensive half. And as everywhere else, the runs that fell behind left nothing in the logs.
 
 ## Why your benchmark will disagree
 
@@ -226,11 +244,19 @@ ffmpeg -re -f lavfi -i testsrc2=size=1920x1080:rate=30,format=yuv420p -t 20 \
   -c:v libx264 -preset ultrafast -tune zerolatency -crf 23 -g 30 -slices 4 s1.mkv
 ```
 
-Two of those cost 44.7% at a mean 2379 MHz, both delivered 600 of 600 frames at 15.83 Mbit/s, and the stream carries the same thirteen x264 fields as rpicam-vid's. Against the cameras' 24.5–26.8% that day, it's 1.7 to 1.8 times too high.
+Two of those cost 44.7%, with the same x264 fields in the stream as rpicam-vid's. Against the cameras' 24.5–26.8% that day, it's 1.7 to 1.8 times too high.
 
-The obvious suspect is frame synthesis. It isn't, or not much of it. Two `testsrc2` sources with no encoder cost 4.7%, two cameras with no encoder 1.7%, so synthesis explains 3 of the 17.9–20.2 points of excess. The other 14.9–17.2 points are unattributed, and there's no shortage of candidates: a different program driving libx264, a different clock (2379 MHz against 1848–2086), and two to seven times the bits of that day's camera scenes. The full option strings differ in one field as well, `chroma_me=0` in rpicam-vid's encoder against `chroma_me=1` in ffmpeg's, because rpicam-apps sets `me_cmp = 1` to turn chroma motion estimation off. I didn't separate any of them.
+The obvious suspect is frame synthesis. It isn't, or not much of it: generating two `testsrc2` streams with no encoder costs about 3 points more than capturing from two cameras, out of roughly 18 to 20 points of excess. The rest is unattributed, and there's no shortage of candidates. A different program drives libx264, the governor picked a higher clock, `testsrc2` carries two to seven times the bits of that day's camera scenes, and one option differs: rpicam-apps turns chroma motion estimation off (`chroma_me=0`) and ffmpeg leaves it on. I didn't separate any of them.
 
-And it doesn't always overstate. At identical ffmpeg options, two paced streams cost 38.1% for the IMX708 clip at 5.65 Mbit/s, 44.7% for `testsrc2` at 15.83, and 48.3% for the IMX477 clip at 17.93. The busy camera scene cost more than the synthetic one (`testsrc2` ran a day before the clips). Three sources line up the same way by cost and by bitrate, which is suggestive and nowhere near a law. What I'd say with confidence is narrower: `testsrc2` is one scene, and it's someone else's.
+And it doesn't always overstate. With identical ffmpeg options, two paced streams of each source:
+
+| Source | Bitrate | Two streams cost |
+| --- | --- | --- |
+| IMX708 clip | 5.65 Mbit/s | 38.1% |
+| `testsrc2` | 15.83 Mbit/s | 44.7% |
+| IMX477 clip | 17.93 Mbit/s | 48.3% |
+
+The busy camera scene cost more than the synthetic one (`testsrc2` ran a day before the clips). Three sources lining up by bitrate is suggestive and nowhere near a law. What I'd say with confidence is narrower: `testsrc2` is one scene, and it's someone else's.
 
 The other two ways to disagree with me are already above. A busy share without its clock reads backwards across runs, and the same cameras on the same command cost half as much again a day later. Measure your own scene, scale by the clock, and quote both.
 
@@ -238,7 +264,9 @@ The other two ways to disagree with me are already above. A busy share without i
 
 Measure your scene's scaled share per stream at your settings, because mine won't transfer. On these scenes one `ultrafast` 1080p30 stream costs 14 to 18% of the board and the CPU keeps four paced encodes on pace at best, three on a busy scene. Leave the cameras well clear of that, since past it they drop frames silently, and watch two numbers in production that nothing else will report: frames in the camera's output and ffmpeg's speed. Decode HEVC through `-hwaccel drm` if you control the format; it's close to free. And keep the fan on, because without it this load reaches the soft limit in six minutes and cpufreq stops telling you the truth about the clock.
 
-What I haven't measured is most of what a real deployment adds. Every run here is 20 s, apart from the heat runs at 300 and 432 s, so nothing is sustained. No frame crosses a network: outputs went to local files or a null muxer. HEVC encode isn't here, since only software could do it. And the USB webcam from my older notes isn't either. With no JPEG decoder on this board its MJPEG has to be decoded on the CPU on top of the encode, which is exactly the load the camera-starvation result says to be careful with, but I had no webcam attached for these runs and won't carry its numbers over. Latency is the one that matters most for glass-to-glass, and none of these throughput runs measures it: that's the next measurement on this board.
+What I haven't measured is most of what a real deployment adds. Every run is 20 s apart from the heat runs, so nothing is sustained. No frame crosses a network. HEVC encode isn't here, since only software could do it.
+
+A USB webcam isn't either. With no JPEG decoder on this board its MJPEG gets decoded on the CPU on top of the encode, exactly the kind of load the camera-starvation result warns about, but I had no webcam attached for these runs. Latency is the one that matters most for glass-to-glass, and none of these throughput runs measures it: that's the next measurement on this board.
 
 [^bench]: Four Cortex-A76 cores under one cpufreq policy, `ondemand` governor stepping 1500–2400 MHz in 100 MHz steps; the stock PWM fan with four speed states above off; `lsusb` shows only the root hubs. The busy share is 1 − (Δidle + Δiowait) / Δtotal over the aggregate `cpu` line of `/proc/stat`, measured from 5 s to 17 s after the processes launch, and counts every process on the board. The scaled share multiplies it by the mean clock from cpufreq's `time_in_state` residency over the same window, divided by 2400 MHz.
 [^opi6]: [Video encode and decode on the Orange Pi 6 Plus](../npu-gpu/vpu-parallel-sessions.md#live-streams), "Live streams": ten seconds of video per session, VPU clock pinned, fed from a synthetic `videotestsrc` through GStreamer's `v4l2h264enc`. At 20 sessions it fell about 1.4 s behind.
