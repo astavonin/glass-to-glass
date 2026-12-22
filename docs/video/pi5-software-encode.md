@@ -174,9 +174,9 @@ That kept the fan at 0 rpm for the whole run, and writing the old values back br
 | 378 s | 80.7 °C | `0x80008`, soft limit active |
 | 432 s | 84.0 °C, watchdog stops the load | |
 
-The soft limit doesn't fire at exactly 80 °C. The board sat just above 80 for most of a minute before the bit appeared.
+The soft limit doesn't fire at exactly 80 °C. The board sat just above 80 for about 40 seconds before the bit appeared.
 
-Once it did, the firmware started trimming the Arm clock, by a few percent at most (the lowest reading was 2311 MHz), and cpufreq never noticed: its accounting kept the whole run at 2400 MHz. So on a hot board, anything computed from cpufreq, including the scaled share on this page, assumes a clock the cores aren't actually running at. Ask the firmware with `vcgencmd measure_clock arm` instead.
+Once it did, the firmware's Arm clock reading started dipping below 2400 MHz, by a few percent at most (the lowest was 2311 MHz), and cpufreq never noticed: its accounting kept the whole run at 2400 MHz. So on a hot board, anything computed from cpufreq, including the scaled share on this page, assumes a clock the cores aren't actually running at. Ask the firmware with `vcgencmd measure_clock arm` instead.
 
 Nothing worse happened before the watchdog stopped the run: no frequency-capping or throttled bit, and the four encodes were still keeping pace. I didn't go to 85 °C.
 
