@@ -156,14 +156,14 @@ The overload shows up differently when the source can wait. A camera can't: a fr
 
 With the stock fan running, there's no story. Four paced encodes plus four SHA-256 processes held the board at 99.1% busy at 2400 MHz for 300 seconds. The SoC peaked at 63.7 °C, the fan never went past state 2 of its 4, the Arm clock never read below 2400 MHz, and `get_throttled` never set a bit. Raspberry Pi says the Arm cores start throttling between 80 and 85 °C[^thermal]. The fan keeps this load more than 16 °C short of that.
 
-Without the fan it's a different board, and getting there took a detour. The CPU thermal zone offers one policy, `step_wise`, and refuses `user_space`:
+Without the fan it's a different board. There's no clean switch for turning the fan off: the CPU thermal zone only offers the `step_wise` policy and refuses `user_space`. Its fan trip points (50, 60, 67.5 and 75 °C) are writable, though, so I pushed them above anything the run would reach:
 
-```text
-zone cpu-thermal, policy step_wise, available policies: step_wise; fan trips 50000 60000 67500 75000 mC, hysteresis 5000 mC, critical trip 110000 mC
-write user_space to the policy: tee: /sys/class/thermal/thermal_zone0/policy: Invalid argument; policy now step_wise
+```bash
+Z=/sys/class/thermal/thermal_zone0
+for i in 4 3 2 1; do echo $((84000 + i * 1000)) | sudo tee $Z/trip_point_${i}_temp; done   # 88, 87, 86, 85 °C
 ```
 
-But the four fan trip points are writable. Raised to 85–88 °C, they kept the fan at state 0 and 0 rpm for the whole run; after a 300 s run, writing them back had the fan at state 1 five seconds later. I ran the same load with a 600 s limit and a watchdog that stops everything at 84.0 °C, a degree short of the vendor's limit:
+That kept the fan at 0 rpm for the whole run, and writing the old values back brings it on again. I ran the same load with a 600 s limit and a watchdog that stops everything at 84.0 °C, a degree short of the vendor's limit:
 
 | Time | SoC | `get_throttled` |
 | --- | --- | --- |
