@@ -160,7 +160,7 @@ Without the fan it's a different board. There's no clean switch for turning the 
 
 ```bash
 Z=/sys/class/thermal/thermal_zone0
-for i in 4 3 2 1; do echo $((84000 + i * 1000)) | sudo tee $Z/trip_point_${i}_temp; done   # 88, 87, 86, 85 °C
+for i in 4 3 2 1; do echo $((84000 + i * 1000)) | sudo tee $Z/trip_point_${i}_temp; done   # 88, 87, 86, 85 °C: highest first, so the trips stay in ascending order
 ```
 
 That kept the fan at 0 rpm for the whole run, and writing the old values back brings it on again. I ran the same load with a 600 s limit and a watchdog that stops everything at 84.0 °C, a degree short of the vendor's limit:
